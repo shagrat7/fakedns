@@ -12,5 +12,6 @@ COPY server.py .
 USER 1001
 
 EXPOSE 8053/udp
+EXPOSE 8080/tcp
 
 CMD ["python", "server.py"]

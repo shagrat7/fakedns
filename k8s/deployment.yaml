@@ -24,9 +24,14 @@ spec:
             - name: dns-udp
               containerPort: 8053
               protocol: UDP
+            - name: http
+              containerPort: 8080
+              protocol: TCP
           env:
             - name: FAKEDNS_PORT
               value: "8053"
+            - name: FAKEDNS_HTTP_PORT
+              value: "8080"
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -41,17 +46,14 @@ spec:
               cpu: 100m
               memory: 128Mi
           livenessProbe:
-            exec:
-              # python-based UDP health check via loopback
-              command:
-                - python
-                - -c
-                - |
-                  import socket, dnslib
-                  q = dnslib.DNSRecord.question("health.check")
-                  s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-                  s.settimeout(2)
-                  s.sendto(q.pack(), ("127.0.0.1", 8053))
-                  s.recvfrom(512)
+            httpGet:
+              path: /healthz
+              port: 8080
             initialDelaySeconds: 5
             periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 10

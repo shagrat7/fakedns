@@ -1,0 +1,15 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: fakedns
+  labels:
+    app: fakedns
+spec:
+  to:
+    kind: Service
+    name: fakedns
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
