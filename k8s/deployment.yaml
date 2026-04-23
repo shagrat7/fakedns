@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fakedns
+  labels:
+    app: fakedns
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fakedns
+  template:
+    metadata:
+      labels:
+        app: fakedns
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+      containers:
+        - name: fakedns
+          image: fakedns:latest   # replace with your registry image
+          ports:
+            - name: dns-udp
+              containerPort: 8053
+              protocol: UDP
+          env:
+            - name: FAKEDNS_PORT
+              value: "8053"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+          livenessProbe:
+            exec:
+              # python-based UDP health check via loopback
+              command:
+                - python
+                - -c
+                - |
+                  import socket, dnslib
+                  q = dnslib.DNSRecord.question("health.check")
+                  s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+                  s.settimeout(2)
+                  s.sendto(q.pack(), ("127.0.0.1", 8053))
+                  s.recvfrom(512)
+            initialDelaySeconds: 5
+            periodSeconds: 15

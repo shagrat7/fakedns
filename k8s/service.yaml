@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: fakedns
+  labels:
+    app: fakedns
+spec:
+  selector:
+    app: fakedns
+  # ClusterIP exposes the service on port 53 cluster-wide.
+  # Traffic is forwarded to the unprivileged container port 8053.
+  type: ClusterIP
+  ports:
+    - name: dns-udp
+      protocol: UDP
+      port: 53
+      targetPort: 8053
